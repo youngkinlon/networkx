@@ -355,6 +355,27 @@ class TestWeightedPath(WeightedTestBase):
         d.add_edge("b", "a", w=-1)
         assert nx.negative_edge_cycle(d, weight="w")
 
+    @pytest.mark.parametrize("heuristic", [True, False])
+    def test_negative_edge_cycle_frozen_and_subgraph(self, heuristic):
+        G = nx.DiGraph([(0, 1, {"weight": 1}), (1, 0, {"weight": 2})])
+        assert not nx.negative_edge_cycle(G.subgraph([0, 1]), heuristic=heuristic)
+        assert not nx.negative_edge_cycle(nx.freeze(G.copy()), heuristic=heuristic)
+
+        G_neg = nx.DiGraph([(0, 1, {"weight": 1}), (1, 0, {"weight": -2})])
+        assert nx.negative_edge_cycle(G_neg.subgraph([0, 1]), heuristic=heuristic)
+        assert nx.negative_edge_cycle(nx.freeze(G_neg.copy()), heuristic=heuristic)
+
+    def test_negative_edge_cycle_callable_weight(self):
+        G = nx.DiGraph([(0, 1, {"w": 1}), (1, 0, {"w": -2})])
+        potentials = {0: 10, 1: 20}
+        assert nx.negative_edge_cycle(
+            G, weight=lambda u, v, d: d["w"] + potentials[u] - potentials[v]
+        )
+        G_pos = nx.DiGraph([(0, 1, {"w": 2}), (1, 0, {"w": 1})])
+        assert not nx.negative_edge_cycle(
+            G_pos, weight=lambda u, v, d: d["w"] + potentials[u] - potentials[v]
+        )
+
     def test_weight_function(self):
         """Tests that a callable weight is interpreted as a weight
         function instead of an edge attribute.
